@@ -1,190 +1,154 @@
-// 1QuikWash Mobile Detailing — interactions
+// Bernal's Lawn Care — site interactions
+(function () {
+  "use strict";
 
-const header = document.getElementById('siteHeader');
-const toggle = document.getElementById('navToggle');
-const nav = document.getElementById('primaryNav');
+  var PHONE = "+12149149216";
 
-/* ---------- mobile nav ---------- */
-if (toggle && nav) {
-  const setOpen = (open) => {
-    toggle.setAttribute('aria-expanded', String(open));
-    toggle.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
-    nav.classList.toggle('is-open', open);
-  };
+  /* ---------- footer year ---------- */
+  var year = document.getElementById("year");
+  if (year) year.textContent = new Date().getFullYear();
 
-  toggle.addEventListener('click', () => setOpen(!nav.classList.contains('is-open')));
-  nav.addEventListener('click', (event) => {
-    if (event.target.closest('a')) setOpen(false);
-  });
-  document.addEventListener('keydown', (event) => {
-    if (event.key === 'Escape') setOpen(false);
-  });
-  window.addEventListener('resize', () => {
-    if (window.innerWidth > 900) setOpen(false);
-  });
-}
-
-/* ---------- header shadow ---------- */
-if (header) {
-  const onScroll = () => header.classList.toggle('is-stuck', window.scrollY > 8);
+  /* ---------- sticky header shadow ---------- */
+  var header = document.getElementById("siteHeader");
+  function onScroll() {
+    if (header) header.classList.toggle("is-stuck", window.scrollY > 8);
+  }
+  window.addEventListener("scroll", onScroll, { passive: true });
   onScroll();
-  window.addEventListener('scroll', onScroll, { passive: true });
-}
 
-/* ---------- before / after sliders ---------- */
-document.querySelectorAll('[data-ba]').forEach((stage) => {
-  const handle = stage.querySelector('.ba-handle');
-  if (!handle) return;
-  let dragging = false;
+  /* ---------- mobile nav ---------- */
+  var toggle = document.getElementById("navToggle");
+  var nav = document.getElementById("primaryNav");
+  function closeNav() {
+    if (!nav || !toggle) return;
+    nav.classList.remove("is-open");
+    toggle.setAttribute("aria-expanded", "false");
+    toggle.setAttribute("aria-label", "Open menu");
+  }
+  if (toggle && nav) {
+    toggle.addEventListener("click", function () {
+      var open = nav.classList.toggle("is-open");
+      toggle.setAttribute("aria-expanded", open ? "true" : "false");
+      toggle.setAttribute("aria-label", open ? "Close menu" : "Open menu");
+    });
+    nav.addEventListener("click", function (e) {
+      if (e.target.closest("a")) closeNav();
+    });
+    document.addEventListener("keydown", function (e) {
+      if (e.key === "Escape") closeNav();
+    });
+    window.addEventListener("resize", function () {
+      if (window.innerWidth > 940) closeNav();
+    });
+  }
 
-  const paint = (percent) => {
-    const clamped = Math.min(100, Math.max(0, percent));
-    stage.style.setProperty('--pos', clamped + '%');
-    handle.setAttribute('aria-valuenow', String(Math.round(clamped)));
-  };
+  /* ---------- quote form ---------- */
+  var form = document.getElementById("quoteForm");
+  var success = document.getElementById("formSuccess");
+  var successName = document.getElementById("successName");
+  var successSend = document.getElementById("successSend");
+  var preview = document.getElementById("smsPreview");
+  var resetBtn = document.getElementById("successReset");
+  var errorBox = document.getElementById("formError");
+  var phoneInput = document.getElementById("qPhone");
 
-  const fromPointer = (clientX) => {
-    const rect = stage.getBoundingClientRect();
-    if (!rect.width) return;
-    paint(((clientX - rect.left) / rect.width) * 100);
-  };
+  if (!form) return;
 
-  stage.addEventListener('pointerdown', (event) => {
-    dragging = true;
-    stage.setPointerCapture(event.pointerId);
-    fromPointer(event.clientX);
-  });
-  stage.addEventListener('pointermove', (event) => {
-    if (dragging) fromPointer(event.clientX);
-  });
-  const stop = () => { dragging = false; };
-  stage.addEventListener('pointerup', stop);
-  stage.addEventListener('pointercancel', stop);
-  stage.addEventListener('lostpointercapture', stop);
+  function digits(value) {
+    return (value || "").replace(/\D/g, "");
+  }
 
-  handle.addEventListener('keydown', (event) => {
-    const current = Number(handle.getAttribute('aria-valuenow')) || 50;
-    const step = event.shiftKey ? 10 : 4;
-    if (event.key === 'ArrowLeft' || event.key === 'ArrowDown') {
-      event.preventDefault();
-      paint(current - step);
-    } else if (event.key === 'ArrowRight' || event.key === 'ArrowUp') {
-      event.preventDefault();
-      paint(current + step);
-    } else if (event.key === 'Home') {
-      event.preventDefault();
-      paint(0);
-    } else if (event.key === 'End') {
-      event.preventDefault();
-      paint(100);
-    }
-  });
-});
+  function formatPhone(value) {
+    var d = digits(value).slice(0, 10);
+    if (d.length < 4) return d;
+    if (d.length < 7) return "(" + d.slice(0, 3) + ") " + d.slice(3);
+    return "(" + d.slice(0, 3) + ") " + d.slice(3, 6) + "-" + d.slice(6);
+  }
 
-/* ---------- package pre-select ---------- */
-const serviceSelect = document.getElementById('qService');
-const vehicleSelect = document.getElementById('qVehicle');
-const hoodInput = document.getElementById('qHood');
-const quoteSection = document.getElementById('quote');
+  if (phoneInput) {
+    phoneInput.addEventListener("input", function () {
+      var start = phoneInput.selectionStart;
+      var before = phoneInput.value.length;
+      phoneInput.value = formatPhone(phoneInput.value);
+      if (start !== null) {
+        var after = phoneInput.value.length;
+        phoneInput.setSelectionRange(start + (after - before), start + (after - before));
+      }
+    });
+  }
 
-document.querySelectorAll('[data-package]').forEach((button) => {
-  button.addEventListener('click', () => {
-    const wanted = button.getAttribute('data-package');
-    if (serviceSelect) {
-      const match = Array.from(serviceSelect.options).find((opt) => opt.value === wanted);
-      if (match) serviceSelect.value = wanted;
-    }
-    if (quoteSection) quoteSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    window.setTimeout(() => {
-      const target = !vehicleSelect?.value ? vehicleSelect : hoodInput;
-      if (target) target.focus({ preventScroll: true });
-    }, 600);
-  });
-});
+  function selectedYard() {
+    var checked = form.querySelector('input[name="yard"]:checked');
+    return checked ? checked.value : "";
+  }
 
-/* ---------- quote form ---------- */
-const form = document.getElementById('quoteForm');
-const formError = document.getElementById('formError');
-const success = document.getElementById('formSuccess');
-const successName = document.getElementById('successName');
-const successSend = document.getElementById('successSend');
-const successReset = document.getElementById('successReset');
+  function buildMessage(data) {
+    return [
+      "Hi Bernal's Lawn Care, I'd like a free lawn quote.",
+      "",
+      "Name: " + data.name,
+      "Phone: " + data.phone,
+      "Neighborhood / ZIP: " + data.area,
+      "Yard size: " + data.yard,
+      "Service needed: " + data.service,
+      "",
+      "Please text me a price and the next open day. Thank you!"
+    ].join("\n");
+  }
 
-const digits = (value) => (value || '').replace(/\D/g, '');
+  form.addEventListener("submit", function (e) {
+    e.preventDefault();
 
-if (form && success) {
-  const nameInput = document.getElementById('qName');
-  const phoneInput = document.getElementById('qPhone');
+    var name = form.elements.name.value.trim();
+    var phone = digits(form.elements.phone.value);
+    var area = form.elements.area.value.trim();
+    var yard = selectedYard();
+    var service = form.elements.service.value;
 
-  form.addEventListener('submit', (event) => {
-    event.preventDefault();
+    var valid = name.length > 1 && phone.length === 10 && area.length > 1 && yard && service;
 
-    const name = nameInput.value.trim();
-    const phone = phoneInput.value.trim();
-    const vehicle = vehicleSelect ? vehicleSelect.value : '';
-    const service = serviceSelect ? serviceSelect.value : '';
-    const hood = hoodInput ? hoodInput.value.trim() : '';
-
-    const valid = name.length > 1 && digits(phone).length >= 10 && vehicle && service && hood.length > 1;
     if (!valid) {
-      formError.hidden = false;
-      const focusTarget = name.length <= 1 ? nameInput
-        : digits(phone).length < 10 ? phoneInput
-        : !vehicle ? vehicleSelect
-        : !service ? serviceSelect
-        : hoodInput;
-      focusTarget?.focus();
+      if (errorBox) errorBox.hidden = false;
+      var firstBad = form.querySelector(":invalid");
+      if (firstBad && firstBad.focus) firstBad.focus();
       return;
     }
 
-    formError.hidden = true;
+    if (errorBox) errorBox.hidden = true;
 
-    const body = [
-      'New quote request for 1QuikWash:',
-      'Name: ' + name,
-      'Phone: ' + phone,
-      'Vehicle: ' + vehicle,
-      'Service: ' + service,
-      'Neighborhood: ' + hood,
-    ].join('\n');
+    var message = buildMessage({
+      name: name,
+      phone: formatPhone(phone),
+      area: area,
+      yard: yard,
+      service: service
+    });
 
-    successSend.setAttribute('href', 'sms:+17068042641?&body=' + encodeURIComponent(body));
-    successName.textContent = name.split(' ')[0];
+    var smsHref = "sms:" + PHONE + "?&body=" + encodeURIComponent(message);
+
+    if (successSend) successSend.href = smsHref;
+    if (preview) preview.textContent = message;
+    if (successName) successName.textContent = name.split(" ")[0];
 
     form.hidden = true;
-    success.hidden = false;
-    success.focus({ preventScroll: true });
-    success.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    if (success) {
+      success.hidden = false;
+      success.focus();
+    }
+
+    // On a phone, hand the message straight to the messaging app.
+    // On a desktop, keep the ready-to-send link in the confirmation panel.
+    if (window.matchMedia("(max-width: 820px)").matches) {
+      window.location.href = smsHref;
+    }
   });
 
-  successReset?.addEventListener('click', () => {
-    success.hidden = true;
-    form.hidden = false;
-    nameInput.focus();
-  });
-}
-
-/* ---------- reveal on scroll ---------- */
-const revealItems = document.querySelectorAll('.reveal');
-if (revealItems.length) {
-  if ('IntersectionObserver' in window && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-    const io = new IntersectionObserver(
-      (entries) => {
-        entries.forEach((entry) => {
-          if (entry.isIntersecting) {
-            entry.target.classList.add('is-visible');
-            io.unobserve(entry.target);
-          }
-        });
-      },
-      { rootMargin: '0px 0px -6% 0px', threshold: 0.06 }
-    );
-    revealItems.forEach((item) => io.observe(item));
-  } else {
-    revealItems.forEach((item) => item.classList.add('is-visible'));
+  if (resetBtn) {
+    resetBtn.addEventListener("click", function () {
+      if (success) success.hidden = true;
+      form.hidden = false;
+      var first = document.getElementById("qName");
+      if (first) first.focus();
+    });
   }
-}
-
-/* ---------- year ---------- */
-const year = document.getElementById('year');
-if (year) year.textContent = String(new Date().getFullYear());
+})();
